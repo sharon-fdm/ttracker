@@ -903,7 +903,8 @@ async function handleAPI(req, res) {
   if (req.method === 'GET' && url.pathname === '/api/sessions') {
     const state = loadState();
     const running = getRunningSessionIds();
-    const parkedIds = new Set(state.history.filter(h => h.claude_session_id).map(h => h.claude_session_id));
+    // Exclude from parked list any session that is currently running in a live terminal
+    const parkedIds = new Set(state.history.filter(h => h.claude_session_id && !running.has(h.claude_session_id)).map(h => h.claude_session_id));
 
     // Quick check: get current session names from iTerm2 for live claude status
     const liveNames = {};
