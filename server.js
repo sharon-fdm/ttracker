@@ -959,12 +959,14 @@ async function handleAPI(req, res) {
     const state = loadState();
     const running = getRunningSessionIds();
 
-    const entries = state.history.map(h => ({
-      ...h,
-      note: (h.claude_session_id && state.notes[h.claude_session_id]) || '',
-      file_size: getSessionFileSize(h.claude_session_id),
-      status: running.has(h.claude_session_id) ? 'running' : 'parked'
-    }));
+    const entries = state.history
+      .filter(h => !h.claude_session_id || !running.has(h.claude_session_id))
+      .map(h => ({
+        ...h,
+        note: (h.claude_session_id && state.notes[h.claude_session_id]) || '',
+        file_size: getSessionFileSize(h.claude_session_id),
+        status: 'parked'
+      }));
 
     // Sort by parked_at descending (most recent first)
     entries.sort((a, b) => (b.parked_at || '').localeCompare(a.parked_at || ''));
