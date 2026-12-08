@@ -2206,6 +2206,11 @@ function getDashboardHTML() {
   .gantt-item-server { background: var(--blue); color: #fdf6e3; }
   .gantt-item-fleetd { background: var(--cyan); color: #fdf6e3; }
   .gantt-item span { font-weight: 400; font-size: 11px; opacity: 0.85; }
+  .col-grip {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 5px;
+    cursor: col-resize; background: transparent;
+  }
+  .col-grip:hover, .col-grip.dragging { background: var(--blue); opacity: 0.4; }
   .tabs {
     display: flex;
     gap: 0;
@@ -3791,6 +3796,22 @@ function copyAlertTable(tableId) {
   });
 }
 
+function initColGrips() {
+  document.querySelectorAll('.col-grip').forEach(grip => {
+    grip.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const th = grip.parentElement;
+      const startX = e.clientX;
+      const startW = th.offsetWidth;
+      grip.classList.add('dragging');
+      function onMove(ev) { th.style.width = Math.max(40, startW + ev.clientX - startX) + 'px'; }
+      function onUp() { grip.classList.remove('dragging'); document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  });
+}
+
 async function updateAlertUI() {
   try {
     const res = await fetch(API + '/api/alerts/status');
@@ -3828,15 +3849,15 @@ async function updateAlertUI() {
             + '<button class="refresh-btn" style="font-size:10px;padding:1px 6px" onclick="copyAlertTable(\\'' + eid + '\\')" title="Copy table to clipboard">Copy</button>'
             + '</div>';
           body += '<table id="' + eid + '" style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">';
-          body += '<colgroup><col style="width:70px"><col><col style="width:110px"><col style="width:120px"><col style="width:130px">'
-            + (isBug ? '<col style="width:130px">' : '') + '</colgroup>';
+          const thStyle = 'padding:4px 8px;color:var(--fg-muted);position:relative;overflow:hidden;text-overflow:ellipsis';
+          const grip = '<div class="col-grip"></div>';
           body += '<tr style="border-bottom:2px solid var(--bg-border);text-align:left">'
-            + '<th style="padding:4px 8px;color:var(--fg-muted)">Ticket</th>'
-            + '<th style="padding:4px 8px;color:var(--fg-muted)">Title</th>'
-            + '<th style="padding:4px 8px;color:var(--fg-muted)">Column</th>'
-            + '<th style="padding:4px 8px;color:var(--fg-muted)">Team</th>'
-            + '<th style="padding:4px 8px;color:var(--fg-muted)">Owner</th>'
-            + (isBug ? '<th style="padding:4px 8px;color:var(--fg-muted)">PR Assignees</th>' : '')
+            + '<th style="' + thStyle + ';width:70px">Ticket' + grip + '</th>'
+            + '<th style="' + thStyle + '">Title' + grip + '</th>'
+            + '<th style="' + thStyle + ';width:120px">Column' + grip + '</th>'
+            + '<th style="' + thStyle + ';width:130px">Team' + grip + '</th>'
+            + '<th style="' + thStyle + ';width:140px">Owner' + grip + '</th>'
+            + (isBug ? '<th style="' + thStyle + ';width:140px">PR Assignees</th>' : '')
             + '</tr>';
           for (const board of entry.details) {
             for (const item of board.items) {
@@ -3845,7 +3866,7 @@ async function updateAlertUI() {
               const revHtml = !reviewers ? '' : reviewers.includes('no ') ? '<span style="color:var(--red)">' + escapeHtml(reviewers) + '</span>' : escapeHtml(reviewers);
               body += '<tr style="border-bottom:1px solid var(--bg-border)">'
                 + '<td style="padding:4px 8px"><a href="' + escapeAttr(item.url) + '" target="_blank" style="color:var(--blue)">#' + item.number + '</a></td>'
-                + '<td style="padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeAttr(item.title || '') + '">' + escapeHtml(item.title || '') + '</td>'
+                + '<td style="padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0" title="' + escapeAttr(item.title || '') + '">' + escapeHtml(item.title || '') + '</td>'
                 + '<td style="padding:4px 8px">' + escapeHtml(item.status) + '</td>'
                 + '<td style="padding:4px 8px">' + escapeHtml(board.board) + '</td>'
                 + '<td style="padding:4px 8px">' + owner + '</td>'
@@ -3866,6 +3887,7 @@ async function updateAlertUI() {
       }).join('');
     }
 
+    initColGrips();
   } catch {}
 }
 
