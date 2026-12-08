@@ -3827,9 +3827,12 @@ async function updateAlertUI() {
             + '<span style="font-weight:600;color:' + color + '">' + escapeHtml(entry.message) + '</span>'
             + '<button class="refresh-btn" style="font-size:10px;padding:1px 6px" onclick="copyAlertTable(\\'' + eid + '\\')" title="Copy table to clipboard">Copy</button>'
             + '</div>';
-          body += '<table id="' + eid + '" style="width:100%;border-collapse:collapse;font-size:12px">';
+          body += '<table id="' + eid + '" style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">';
+          body += '<colgroup><col style="width:70px"><col><col style="width:110px"><col style="width:120px"><col style="width:130px">'
+            + (isBug ? '<col style="width:130px">' : '') + '</colgroup>';
           body += '<tr style="border-bottom:2px solid var(--bg-border);text-align:left">'
             + '<th style="padding:4px 8px;color:var(--fg-muted)">Ticket</th>'
+            + '<th style="padding:4px 8px;color:var(--fg-muted)">Title</th>'
             + '<th style="padding:4px 8px;color:var(--fg-muted)">Column</th>'
             + '<th style="padding:4px 8px;color:var(--fg-muted)">Team</th>'
             + '<th style="padding:4px 8px;color:var(--fg-muted)">Owner</th>'
@@ -3842,6 +3845,7 @@ async function updateAlertUI() {
               const revHtml = !reviewers ? '' : reviewers.includes('no ') ? '<span style="color:var(--red)">' + escapeHtml(reviewers) + '</span>' : escapeHtml(reviewers);
               body += '<tr style="border-bottom:1px solid var(--bg-border)">'
                 + '<td style="padding:4px 8px"><a href="' + escapeAttr(item.url) + '" target="_blank" style="color:var(--blue)">#' + item.number + '</a></td>'
+                + '<td style="padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeAttr(item.title || '') + '">' + escapeHtml(item.title || '') + '</td>'
                 + '<td style="padding:4px 8px">' + escapeHtml(item.status) + '</td>'
                 + '<td style="padding:4px 8px">' + escapeHtml(board.board) + '</td>'
                 + '<td style="padding:4px 8px">' + owner + '</td>'
